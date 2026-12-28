@@ -7,377 +7,441 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #f8fafc;
+      --bg: #f4f6f9;
       --surface: #ffffff;
-      --border: #cbd5e1;
-      --text: #0f172a;
-      --muted: #64748b;
+      --border: #d8dee6;
+      --text: #1f2937;
+      --muted: #6b7280;
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
-      --son: #3b82f6;
-      --son-bg: #eff6ff;
-      --daughter: #ec4899;
-      --daughter-bg: #fdf2f8;
       --danger: #dc2626;
       --line: #94a3b8;
+      --male: #e0f2fe;
+      --male-border: #38bdf8;
+      --female: #fce7f3;
+      --female-border: #f472b6;
+      --other: #f3f4f6;
+      --other-border: #9ca3af;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      height: 100vh;
-      overflow: hidden;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
     }
 
-    /* Top Bar */
+    /* Header */
     header {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 10px 16px;
+      padding: 12px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      z-index: 20;
       flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
-    .brand {
+    .header-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+    }
+    .header-left h1 {
+      font-size: 18px;
+      margin: 0;
       font-weight: 700;
-      font-size: 16px;
     }
     .badge {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
-      padding: 2px 8px;
+      padding: 3px 8px;
       border-radius: 999px;
-      background: #e2e8f0;
-      color: #334155;
+      background: #e5e7eb;
+      color: #374151;
     }
     .badge.admin {
       background: #dcfce7;
       color: #166534;
     }
-    .controls {
+    .header-right {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
-    input[type="search"], input[type="text"], input[type="email"], input[type="password"] {
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="date"],
+    select,
+    textarea {
+      font-family: inherit;
+      font-size: 14px;
+      padding: 7px 10px;
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 6px 10px;
-      font-size: 13px;
-      outline: none;
       background: #fff;
+      color: var(--text);
     }
-    input:focus { border-color: var(--primary); }
-    button {
+    .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 6px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      border-radius: 6px;
-      padding: 6px 12px;
-      font-size: 13px;
-      font-weight: 500;
       cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
     }
-    button:hover { background: #f1f5f9; }
-    button.primary {
+    .btn:hover { background: #f3f4f6; }
+    .btn-primary {
       background: var(--primary);
       border-color: var(--primary);
       color: #fff;
     }
-    button.primary:hover { background: var(--primary-hover); }
-    button.danger {
-      color: var(--danger);
-      border-color: #fecaca;
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
     }
-    button.danger:hover { background: #fef2f2; }
+    .btn-danger:hover { background: #b91c1c; }
 
-    /* Viewport */
-    #viewport {
+    /* Canvas / Tree Area */
+    main {
       flex: 1;
-      position: relative;
-      overflow: hidden;
-      cursor: grab;
+      overflow: auto;
+      padding: 40px 24px 80px;
       background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
-      background-size: 24px 24px;
+      background-size: 20px 20px;
     }
-    #viewport.grabbing { cursor: grabbing; }
-    #canvas {
+    #treeContainer {
+      display: inline-block;
+      min-width: 100%;
+      transform-origin: top left;
+      transition: transform 0.15s ease;
+    }
+    .status-card {
+      max-width: 420px;
+      margin: 60px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+    .status-card h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+    .status-card p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* CSS Family Tree */
+    .tree ul {
+      padding-top: 24px;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      margin: 0;
+      padding-left: 0;
+    }
+    .tree li {
+      list-style-type: none;
+      text-align: center;
+      position: relative;
+      padding: 24px 10px 0 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .tree li::before,
+    .tree li::after {
+      content: "";
       position: absolute;
       top: 0;
-      left: 0;
-      transform-origin: 0 0;
-      min-width: 100%;
-      min-height: 100%;
-      padding: 60px;
+      right: 50%;
+      border-top: 2px solid var(--line);
+      width: 50%;
+      height: 24px;
+    }
+    .tree li::after {
+      right: auto;
+      left: 50%;
+      border-left: 2px solid var(--line);
+    }
+    .tree li:only-child::after,
+    .tree li:only-child::before {
+      display: none;
+    }
+    .tree li:only-child {
+      padding-top: 0;
+    }
+    .tree li:first-child::before,
+    .tree li:last-child::after {
+      border: 0 none;
+    }
+    .tree li:last-child::before {
+      border-right: 2px solid var(--line);
+      border-radius: 0 6px 0 0;
+    }
+    .tree li:first-child::after {
+      border-radius: 6px 0 0 0;
+    }
+    .tree ul ul::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      border-left: 2px solid var(--line);
+      width: 0;
+      height: 24px;
+      transform: translateX(-1px);
+    }
+    .tree > ul {
+      padding-top: 0;
+      gap: 28px;
+    }
+    .tree > ul > li::before,
+    .tree > ul > li::after {
+      display: none;
     }
 
-    /* Tree Layout */
-    .tree {
+    /* Couple / Node Cards */
+    .couple-wrapper {
       display: inline-flex;
-      flex-direction: column;
       align-items: center;
-      gap: 48px;
-    }
-    .roots-row {
-      display: inline-flex;
-      align-items: flex-start;
-      gap: 56px;
-    }
-    .family-unit {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+      gap: 8px;
       position: relative;
     }
-    .couple-row {
-      display: flex;
-      align-items: center;
-      position: relative;
-    }
-    .spouse-connector {
-      width: 28px;
+    .couple-link {
+      width: 14px;
       height: 2px;
-      background: var(--line);
-    }
-
-    /* Person Card */
-    .person-wrap {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+      background: #64748b;
+      flex-shrink: 0;
     }
     .person-card {
-      background: var(--surface);
-      border: 2px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 16px;
-      min-width: 130px;
-      max-width: 200px;
-      text-align: center;
-      font-weight: 600;
-      font-size: 14px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-      user-select: none;
+      min-width: 148px;
+      max-width: 185px;
+      background: var(--other);
+      border: 2px solid var(--other-border);
+      border-radius: 10px;
+      padding: 10px 12px;
       cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
       transition: transform 0.12s, box-shadow 0.12s;
-      word-wrap: break-word;
+      text-align: center;
+      position: relative;
+    }
+    .person-card.male {
+      background: var(--male);
+      border-color: var(--male-border);
+    }
+    .person-card.female {
+      background: var(--female);
+      border-color: var(--female-border);
     }
     .person-card:hover {
-      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-    }
-    .person-card.son {
-      border-color: var(--son);
-      background: var(--son-bg);
-    }
-    .person-card.daughter {
-      border-color: var(--daughter);
-      background: var(--daughter-bg);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
     }
     .person-card.highlight {
       outline: 3px solid #f59e0b;
       outline-offset: 2px;
     }
-
-    /* Admin Action Bar under selected card */
-    .admin-actions {
-      display: flex;
-      gap: 4px;
-      margin-top: 6px;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 4px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
-      z-index: 10;
-      white-space: nowrap;
+    .person-name {
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.25;
+      word-break: break-word;
     }
-    .admin-actions button {
-      padding: 3px 7px;
+    .person-meta {
       font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
     }
-
-    /* Branch Lines */
-    .children-connector-down {
-      width: 2px;
-      height: 24px;
-      background: var(--line);
-    }
-    .children-row {
-      display: flex;
-      align-items: flex-start;
-      position: relative;
-      padding-top: 24px;
-      gap: 24px;
-    }
-    .child-branch {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      position: relative;
-    }
-    .child-branch::before {
-      content: "";
-      position: absolute;
-      top: -24px;
-      width: 2px;
-      height: 24px;
-      background: var(--line);
-      left: 50%;
-      transform: translateX(-50%);
-    }
-    /* Horizontal bar connecting siblings */
-    .children-row::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      height: 2px;
-      background: var(--line);
-      left: 0;
-      right: 0;
-    }
-    .children-row.single::before {
+    .node-actions {
       display: none;
+      margin-top: 8px;
+      gap: 4px;
+      flex-wrap: wrap;
+      justify-content: center;
     }
-    .child-branch:first-child::after,
-    .child-branch:last-child::after {
-      content: "";
-      position: absolute;
-      top: -25px;
-      height: 4px;
-      background: var(--bg);
-      width: 50%;
+    .person-card.active .node-actions {
+      display: flex;
     }
-    .child-branch:first-child::after { left: 0; }
-    .child-branch:last-child::after { right: 0; }
-    .children-row.single .child-branch::after { display: none; }
+    .node-actions button {
+      font-size: 11px;
+      padding: 3px 6px;
+      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .node-actions button:hover { background: #f1f5f9; }
+    .node-actions button.del {
+      color: var(--danger);
+      border-color: #fecaca;
+    }
 
-    /* Empty State */
-    .empty-state {
-      text-align: center;
-      padding: 60px 24px;
-      background: var(--surface);
-      border: 1px dashed var(--border);
-      border-radius: 12px;
-      max-width: 420px;
-      margin: 40px auto;
-    }
-    .empty-state h2 { font-size: 18px; margin-bottom: 8px; }
-    .empty-state p { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
-
-    /* Zoom Pill */
-    .zoom-bar {
+    /* Zoom controls */
+    .zoom-controls {
       position: fixed;
-      bottom: 16px;
-      right: 16px;
+      bottom: 18px;
+      right: 18px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
       background: var(--surface);
       border: 1px solid var(--border);
+      padding: 4px 6px;
       border-radius: 8px;
-      padding: 4px;
-      display: flex;
-      gap: 4px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-      z-index: 20;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      z-index: 15;
     }
-    .zoom-bar button { padding: 4px 10px; font-size: 13px; }
+    .zoom-controls span {
+      font-size: 12px;
+      font-weight: 600;
+      min-width: 42px;
+      text-align: center;
+    }
 
     /* Modals */
     .modal-backdrop {
+      display: none;
       position: fixed;
       inset: 0;
       background: rgba(15, 23, 42, 0.45);
-      display: none;
       align-items: center;
       justify-content: center;
-      z-index: 50;
+      z-index: 100;
+      padding: 16px;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
       background: var(--surface);
-      border-radius: 10px;
-      padding: 20px;
-      width: 92%;
-      max-width: 360px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 400px;
+      padding: 20px 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
     }
-    .modal h3 { font-size: 16px; margin-bottom: 12px; }
-    .modal label {
-      display: block;
+    .modal h3 {
+      margin: 0 0 14px;
+      font-size: 18px;
+    }
+    .field {
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
       font-size: 12px;
       font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 4px;
-      margin-top: 10px;
+      color: #374151;
     }
-    .modal input { width: 100%; }
-    .modal-actions {
+    .modal-footer {
       display: flex;
       justify-content: flex-end;
       gap: 8px;
       margin-top: 16px;
     }
-    .error-msg {
-      color: var(--danger);
-      font-size: 12px;
-      margin-top: 8px;
-      min-height: 16px;
+    .status-msg {
+      font-size: 13px;
+      margin: 8px 0 0;
+      min-height: 18px;
     }
   </style>
 </head>
 <body>
 
   <header>
-    <div class="brand">
-      <span>Family Tree</span>
-      <span id="roleBadge" class="badge">Public View</span>
+    <div class="header-left">
+      <h1>Family Tree</h1>
+      <span id="modeBadge" class="badge">Public View</span>
     </div>
-    <div class="controls">
-      <input type="search" id="searchInput" placeholder="Search name..." />
-      <button id="addRootBtn" class="primary" style="display:none;">+ Add Root Person</button>
-      <button id="exportBtn" style="display:none;">Export JSON</button>
-      <button id="authBtn">Admin Login</button>
+    <div class="header-right">
+      <input type="text" id="searchInput" placeholder="Search name..." />
+      <button id="addRootBtn" class="btn btn-primary" style="display:none;">+ Add Root Person</button>
+      <button id="exportBtn" class="btn" style="display:none;">Export JSON</button>
+      <button id="loginOpenBtn" class="btn">Admin Login</button>
+      <button id="logoutBtn" class="btn" style="display:none;">Logout</button>
     </div>
   </header>
 
-  <div id="viewport">
-    <div id="canvas">
-      <div id="treeContainer" class="tree"></div>
-    </div>
+  <main>
+    <div id="treeContainer"></div>
+  </main>
+
+  <div class="zoom-controls">
+    <button class="btn" id="zoomOutBtn">-</button>
+    <span id="zoomLabel">100%</span>
+    <button class="btn" id="zoomInBtn">+</button>
   </div>
 
-  <div class="zoom-bar">
-    <button id="zoomOutBtn" title="Zoom out">−</button>
-    <button id="zoomResetBtn" title="Reset view">100%</button>
-    <button id="zoomInBtn" title="Zoom in">+</button>
-  </div>
-
-  <!-- Admin Login Modal -->
+  <!-- Login Modal -->
   <div id="loginModal" class="modal-backdrop">
     <div class="modal">
       <h3>Admin Login</h3>
       <form id="loginForm">
-        <label for="loginEmail">Email</label>
-        <input id="loginEmail" type="email" required placeholder="admin@example.com" />
-        <label for="loginPassword">Password</label>
-        <input id="loginPassword" type="password" required placeholder="Password" />
-        <div id="loginError" class="error-msg"></div>
-        <div class="modal-actions">
-          <button type="button" id="loginCancelBtn">Cancel</button>
-          <button type="submit" class="primary">Sign In</button>
+        <div class="field">
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" required placeholder="admin@example.com" />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" required placeholder="Enter unique app password" />
+        </div>
+        <div style="text-align: right; margin-top: -4px;">
+          <button type="button" id="forgotPasswordBtn"
+            style="background:none;border:none;color:#2563eb;cursor:pointer;font-size:13px;padding:0;text-decoration:underline;">
+            Forgot password?
+          </button>
+        </div>
+        <p id="loginStatusMsg" class="status-msg"></p>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="loginCancelBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="loginSubmitBtn">Sign In</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Reset Password Modal (opens automatically from email recovery link) -->
+  <div id="resetPasswordModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Set New Password</h3>
+      <p style="font-size:13px;color:#6b7280;margin:0 0 12px;">
+        Enter a new, unique password for your Family Tree admin account.
+      </p>
+      <div class="field">
+        <label for="newPasswordInput">New Password</label>
+        <input type="password" id="newPasswordInput" placeholder="Min 6 characters" />
+      </div>
+      <div class="field">
+        <label for="confirmPasswordInput">Confirm Password</label>
+        <input type="password" id="confirmPasswordInput" placeholder="Re-enter new password" />
+      </div>
+      <p id="resetStatusMsg" class="status-msg"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="cancelResetBtn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="saveNewPasswordBtn">Save Password</button>
+      </div>
     </div>
   </div>
 
@@ -386,12 +450,34 @@
     <div class="modal">
       <h3 id="personModalTitle">Add Person</h3>
       <form id="personForm">
-        <label for="personName">Name</label>
-        <input id="personName" type="text" required placeholder="Enter name..." />
-        <div id="personError" class="error-msg"></div>
-        <div class="modal-actions">
-          <button type="button" id="personCancelBtn">Cancel</button>
-          <button type="submit" class="primary">Save</button>
+        <div class="field">
+          <label for="personName">Full Name *</label>
+          <input type="text" id="personName" required />
+        </div>
+        <div class="field">
+          <label for="personGender">Gender</label>
+          <select id="personGender">
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="personBirthYear">Birth Year</label>
+          <input type="text" id="personBirthYear" placeholder="e.g. 1965" />
+        </div>
+        <div class="field">
+          <label for="personDeathYear">Death Year (optional)</label>
+          <input type="text" id="personDeathYear" placeholder="e.g. 2020" />
+        </div>
+        <div class="field">
+          <label for="personNotes">Notes (optional)</label>
+          <textarea id="personNotes" rows="2" placeholder="Location, nickname, etc."></textarea>
+        </div>
+        <p id="personStatusMsg" class="status-msg"></p>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="personCancelBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="personSaveBtn">Save</button>
         </div>
       </form>
     </div>
@@ -399,7 +485,7 @@
 
   <script>
     // =========================================================================
-    // CONFIGURATION — Paste your Supabase publishable key below
+    // CONFIGURATION — Double-check your Supabase publishable key below
     // =========================================================================
     const SUPABASE_URL = "https://mqpfkpvawvympvxwprud.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_DwWJcpCZ9oaW7A-7Znlg8A_lcc27FdF";
@@ -409,62 +495,93 @@
 
     let members = [];
     let isAdmin = false;
-    let selectedId = null;
-    let searchTerm = "";
-    let modalContext = null;
+    let currentZoom = 1;
+    let activePersonId = null;
+    let modalContext = { mode: "add", targetId: null, relation: null };
 
-    // Pan & Zoom state
-    let scale = 1, panX = 40, panY = 40;
-    let isPanning = false, startX = 0, startY = 0;
-
-    const canvas = document.getElementById("canvas");
-    const viewport = document.getElementById("viewport");
-    const treeContainer = document.getElementById("treeContainer");
-    const roleBadge = document.getElementById("roleBadge");
-    const authBtn = document.getElementById("authBtn");
+    // DOM Elements
+    const modeBadge = document.getElementById("modeBadge");
     const addRootBtn = document.getElementById("addRootBtn");
     const exportBtn = document.getElementById("exportBtn");
+    const loginOpenBtn = document.getElementById("loginOpenBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const treeContainer = document.getElementById("treeContainer");
+    const searchInput = document.getElementById("searchInput");
+
+    const loginModal = document.getElementById("loginModal");
+    const loginForm = document.getElementById("loginForm");
+    const loginEmail = document.getElementById("loginEmail");
+    const loginPassword = document.getElementById("loginPassword");
+    const loginStatusMsg = document.getElementById("loginStatusMsg");
+    const forgotPasswordBtn = document.getElementById("forgotPasswordBtn");
+    const loginCancelBtn = document.getElementById("loginCancelBtn");
+
+    const resetPasswordModal = document.getElementById("resetPasswordModal");
+    const newPasswordInput = document.getElementById("newPasswordInput");
+    const confirmPasswordInput = document.getElementById("confirmPasswordInput");
+    const resetStatusMsg = document.getElementById("resetStatusMsg");
+    const saveNewPasswordBtn = document.getElementById("saveNewPasswordBtn");
+    const cancelResetBtn = document.getElementById("cancelResetBtn");
+
+    const personModal = document.getElementById("personModal");
+    const personModalTitle = document.getElementById("personModalTitle");
+    const personForm = document.getElementById("personForm");
+    const personName = document.getElementById("personName");
+    const personGender = document.getElementById("personGender");
+    const personBirthYear = document.getElementById("personBirthYear");
+    const personDeathYear = document.getElementById("personDeathYear");
+    const personNotes = document.getElementById("personNotes");
+    const personStatusMsg = document.getElementById("personStatusMsg");
+    const personCancelBtn = document.getElementById("personCancelBtn");
+
+    const zoomInBtn = document.getElementById("zoomInBtn");
+    const zoomOutBtn = document.getElementById("zoomOutBtn");
+    const zoomLabel = document.getElementById("zoomLabel");
 
     // -------------------------------------------------------------------------
-    // Init & Auth
+    // AUTH CHECK
     // -------------------------------------------------------------------------
-    async function init() {
-      await checkAuth();
-      await loadMembers();
-      applyTransform();
-    }
-
     async function checkAuth() {
       const { data: { session } } = await sb.auth.getSession();
       isAdmin = false;
 
       if (session?.user?.email) {
-        const { data } = await sb
+        const { data, error } = await sb
           .from("admins")
           .select("email")
-          .eq("email", session.user.email.toLowerCase())
+          .ilike("email", session.user.email)
           .maybeSingle();
-
-        if (data) isAdmin = true;
+        if (!error && data) {
+          isAdmin = true;
+        }
       }
 
-      roleBadge.textContent = isAdmin ? "Admin Mode" : "Public View";
-      roleBadge.className = isAdmin ? "badge admin" : "badge";
-      authBtn.textContent = isAdmin ? "Logout" : "Admin Login";
+      modeBadge.textContent = isAdmin ? "Admin Mode" : "Public View";
+      modeBadge.classList.toggle("admin", isAdmin);
       addRootBtn.style.display = isAdmin ? "inline-block" : "none";
       exportBtn.style.display = isAdmin ? "inline-block" : "none";
-      if (!isAdmin) selectedId = null;
+      loginOpenBtn.style.display = isAdmin ? "none" : "inline-block";
+      logoutBtn.style.display = isAdmin ? "inline-block" : "none";
+
       renderTree();
     }
 
-    async function loadMembers() {
+    // -------------------------------------------------------------------------
+    // LOAD DATA
+    // -------------------------------------------------------------------------
+    async function loadTree() {
+      treeContainer.innerHTML = `<div class="status-card"><h2>Loading tree...</h2></div>`;
       const { data, error } = await sb
         .from("family_members")
         .select("*")
         .order("created_at", { ascending: true });
 
       if (error) {
-        treeContainer.innerHTML = `<div class="empty-state"><h2>Could not load tree</h2><p>${escapeHtml(error.message)}</p></div>`;
+        treeContainer.innerHTML = `
+          <div class="status-card">
+            <h2>Could not load tree</h2>
+            <p>${escapeHtml(error.message)}</p>
+          </div>`;
         return;
       }
       members = data || [];
@@ -472,317 +589,357 @@
     }
 
     // -------------------------------------------------------------------------
-    // Tree Rendering
+    // RENDER TREE
     // -------------------------------------------------------------------------
     function renderTree() {
-      treeContainer.innerHTML = "";
+      const q = searchInput.value.trim().toLowerCase();
 
-      if (members.length === 0) {
-        const empty = document.createElement("div");
-        empty.className = "empty-state";
-        empty.innerHTML = isAdmin
-          ? `<h2>Your tree is empty</h2><p>Click <b>+ Add Root Person</b> above to add the first ancestor from your physical tree.</p>`
-          : `<h2>No family members added yet</h2><p>The family tree is currently empty.</p>`;
-        treeContainer.appendChild(empty);
+      if (!members.length) {
+        treeContainer.innerHTML = `
+          <div class="status-card">
+            <h2>No family members added yet</h2>
+            <p>${isAdmin ? "Click + Add Root Person to start building your tree." : "The family tree is currently empty."}</p>
+            ${isAdmin ? `<button class="btn btn-primary" onclick="openAddRoot()">+ Add Root Person</button>` : ""}
+          </div>`;
         return;
       }
 
       const byId = new Map(members.map(m => [m.id, m]));
-      const rendered = new Set();
+      const renderedSpouses = new Set();
 
-      // Identify root nodes (no parent_id, and spouse also has no parent_id)
+      // Root nodes: no parent_id, and not already displayed as someone else's spouse
       const roots = members.filter(m => {
         if (m.parent_id) return false;
+        if (renderedSpouses.has(m.id)) return false;
         if (m.spouse_id) {
           const sp = byId.get(m.spouse_id);
           if (sp && sp.parent_id) return false;
+          if (sp && !sp.parent_id && sp.id < m.id) {
+            renderedSpouses.add(m.id);
+            return false;
+          }
         }
         return true;
       });
 
-      const rootsRow = document.createElement("div");
-      rootsRow.className = "roots-row";
+      function buildCard(person) {
+        const isMatch = q && person.name.toLowerCase().includes(q);
+        const years = [person.birth_year, person.death_year].filter(Boolean).join(" – ");
+        const cls = ["person-card", person.gender || "other"];
+        if (isMatch) cls.push("highlight");
+        if (isAdmin && activePersonId === person.id) cls.push("active");
 
-      for (const root of roots) {
-        if (rendered.has(root.id)) continue;
-        rootsRow.appendChild(buildUnit(root, byId, rendered));
+        const actionsHtml = isAdmin ? `
+          <div class="node-actions" onclick="event.stopPropagation()">
+            <button onclick="openAddChild('${person.id}', 'male')">+ Son</button>
+            <button onclick="openAddChild('${person.id}', 'female')">+ Daughter</button>
+            ${!person.spouse_id ? `<button onclick="openAddSpouse('${person.id}')">+ Spouse</button>` : ""}
+            <button onclick="openEditPerson('${person.id}')">Edit</button>
+            <button class="del" onclick="deletePerson('${person.id}')">Delete</button>
+          </div>` : "";
+
+        return `
+          <div class="${cls.join(" ")}" onclick="toggleActive('${person.id}')">
+            <div class="person-name">${escapeHtml(person.name)}</div>
+            ${years ? `<div class="person-meta">${escapeHtml(years)}</div>` : ""}
+            ${person.notes ? `<div class="person-meta">${escapeHtml(person.notes)}</div>` : ""}
+            ${actionsHtml}
+          </div>`;
       }
 
-      treeContainer.appendChild(rootsRow);
+      function buildNode(person) {
+        const spouse = person.spouse_id ? byId.get(person.spouse_id) : null;
+        if (spouse) renderedSpouses.add(spouse.id);
+
+        const children = members.filter(
+          m => m.parent_id === person.id || (spouse && m.parent_id === spouse.id)
+        );
+
+        const coupleHtml = spouse
+          ? `<div class="couple-wrapper">${buildCard(person)}<div class="couple-link"></div>${buildCard(spouse)}</div>`
+          : `<div class="couple-wrapper">${buildCard(person)}</div>`;
+
+        const childrenHtml = children.length
+          ? `<ul>${children.map(c => buildNode(c)).join("")}</ul>`
+          : "";
+
+        return `<li>${coupleHtml}${childrenHtml}</li>`;
+      }
+
+      treeContainer.innerHTML = `<div class="tree"><ul>${roots.map(r => buildNode(r)).join("")}</ul></div>`;
     }
 
-    function buildUnit(person, byId, rendered) {
-      rendered.add(person.id);
-      const unit = document.createElement("div");
-      unit.className = "family-unit";
-
-      const coupleRow = document.createElement("div");
-      coupleRow.className = "couple-row";
-      coupleRow.appendChild(buildPersonNode(person));
-
-      let spouse = person.spouse_id ? byId.get(person.spouse_id) : null;
-      if (!spouse) {
-        spouse = members.find(m => m.spouse_id === person.id && !rendered.has(m.id));
-      }
-
-      if (spouse && !rendered.has(spouse.id)) {
-        rendered.add(spouse.id);
-        const link = document.createElement("div");
-        link.className = "spouse-connector";
-        coupleRow.appendChild(link);
-        coupleRow.appendChild(buildPersonNode(spouse));
-      }
-
-      unit.appendChild(coupleRow);
-
-      // Children attached to either partner
-      const children = members.filter(
-        m => m.parent_id === person.id || (spouse && m.parent_id === spouse.id)
-      ).filter(m => !rendered.has(m.id));
-
-      if (children.length > 0) {
-        const down = document.createElement("div");
-        down.className = "children-connector-down";
-        unit.appendChild(down);
-
-        const row = document.createElement("div");
-        row.className = children.length === 1 ? "children-row single" : "children-row";
-
-        for (const child of children) {
-          const branch = document.createElement("div");
-          branch.className = "child-branch";
-          branch.appendChild(buildUnit(child, byId, rendered));
-          row.appendChild(branch);
-        }
-        unit.appendChild(row);
-      }
-
-      return unit;
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    function buildPersonNode(person) {
-      const wrap = document.createElement("div");
-      wrap.className = "person-wrap";
-
-      const card = document.createElement("div");
-      const matches = searchTerm && person.name.toLowerCase().includes(searchTerm);
-      card.className = [
-        "person-card",
-        person.gender === "son" ? "son" : "",
-        person.gender === "daughter" ? "daughter" : "",
-        matches ? "highlight" : ""
-      ].join(" ");
-      card.textContent = person.name;
-
-      card.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (!isAdmin) return;
-        selectedId = selectedId === person.id ? null : person.id;
-        renderTree();
-      });
-
-      wrap.appendChild(card);
-
-      if (isAdmin && selectedId === person.id) {
-        const bar = document.createElement("div");
-        bar.className = "admin-actions";
-        bar.addEventListener("click", e => e.stopPropagation());
-
-        const actions = [
-          { label: "+ Son", fn: () => openPersonModal({ mode: "child", parentId: person.id, gender: "son", title: `Add Son to ${person.name}` }) },
-          { label: "+ Daughter", fn: () => openPersonModal({ mode: "child", parentId: person.id, gender: "daughter", title: `Add Daughter to ${person.name}` }) },
-          { label: "+ Spouse", fn: () => openPersonModal({ mode: "spouse", spouseOfId: person.id, title: `Add Spouse to ${person.name}` }) },
-          { label: "Edit", fn: () => openPersonModal({ mode: "edit", id: person.id, name: person.name, title: "Edit Name" }) },
-          { label: "Delete", cls: "danger", fn: () => deleteMember(person) }
-        ];
-
-        for (const a of actions) {
-          const btn = document.createElement("button");
-          btn.textContent = a.label;
-          if (a.cls) btn.className = a.cls;
-          btn.addEventListener("click", a.fn);
-          bar.appendChild(btn);
-        }
-        wrap.appendChild(bar);
-      }
-
-      return wrap;
+    function toggleActive(id) {
+      if (!isAdmin) return;
+      activePersonId = activePersonId === id ? null : id;
+      renderTree();
     }
 
     // -------------------------------------------------------------------------
-    // Admin CRUD Actions
+    // PERSON MODAL (ADD / EDIT / DELETE)
     // -------------------------------------------------------------------------
-    function openPersonModal(ctx) {
-      modalContext = ctx;
-      document.getElementById("personModalTitle").textContent = ctx.title;
-      document.getElementById("personName").value = ctx.name || "";
-      document.getElementById("personError").textContent = "";
-      document.getElementById("personModal").classList.add("open");
-      setTimeout(() => document.getElementById("personName").focus(), 50);
-    }
+    window.openAddRoot = function() {
+      modalContext = { mode: "add", targetId: null, relation: "root" };
+      personModalTitle.textContent = "Add Root Person";
+      personForm.reset();
+      personStatusMsg.textContent = "";
+      personModal.classList.add("open");
+    };
 
-    document.getElementById("personForm").addEventListener("submit", async (e) => {
+    window.openAddChild = function(parentId, gender) {
+      modalContext = { mode: "add", targetId: parentId, relation: "child" };
+      personModalTitle.textContent = gender === "female" ? "Add Daughter" : "Add Son";
+      personForm.reset();
+      personGender.value = gender;
+      personStatusMsg.textContent = "";
+      personModal.classList.add("open");
+    };
+
+    window.openAddSpouse = function(personId) {
+      modalContext = { mode: "add", targetId: personId, relation: "spouse" };
+      personModalTitle.textContent = "Add Spouse";
+      personForm.reset();
+      personStatusMsg.textContent = "";
+      personModal.classList.add("open");
+    };
+
+    window.openEditPerson = function(personId) {
+      const p = members.find(m => m.id === personId);
+      if (!p) return;
+      modalContext = { mode: "edit", targetId: personId, relation: null };
+      personModalTitle.textContent = "Edit Person";
+      personName.value = p.name || "";
+      personGender.value = p.gender || "male";
+      personBirthYear.value = p.birth_year || "";
+      personDeathYear.value = p.death_year || "";
+      personNotes.value = p.notes || "";
+      personStatusMsg.textContent = "";
+      personModal.classList.add("open");
+    };
+
+    window.deletePerson = async function(personId) {
+      const p = members.find(m => m.id === personId);
+      if (!p) return;
+      if (!confirm(`Delete "${p.name}"? (Direct children will lose this parent link.)`)) return;
+
+      if (p.spouse_id) {
+        await sb.from("family_members").update({ spouse_id: null }).eq("id", p.spouse_id);
+      }
+      await sb.from("family_members").update({ parent_id: null }).eq("parent_id", personId);
+      const { error } = await sb.from("family_members").delete().eq("id", personId);
+
+      if (error) {
+        alert("Delete failed: " + error.message);
+      } else {
+        activePersonId = null;
+        await loadTree();
+      }
+    };
+
+    addRootBtn.addEventListener("click", window.openAddRoot);
+    personCancelBtn.addEventListener("click", () => personModal.classList.remove("open"));
+
+    personForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const name = document.getElementById("personName").value.trim();
-      const errEl = document.getElementById("personError");
-      if (!name) return;
+      personStatusMsg.style.color = "#374151";
+      personStatusMsg.textContent = "Saving...";
 
-      errEl.textContent = "Saving...";
+      const payload = {
+        name: personName.value.trim(),
+        gender: personGender.value,
+        birth_year: personBirthYear.value.trim() || null,
+        death_year: personDeathYear.value.trim() || null,
+        notes: personNotes.value.trim() || null
+      };
 
-      if (modalContext.mode === "root") {
-        const { error } = await sb.from("family_members").insert({ name, gender: "other" });
-        if (error) { errEl.textContent = error.message; return; }
-      } else if (modalContext.mode === "child") {
-        const { error } = await sb.from("family_members").insert({
-          name,
-          gender: modalContext.gender,
-          parent_id: modalContext.parentId
-        });
-        if (error) { errEl.textContent = error.message; return; }
-      } else if (modalContext.mode === "spouse") {
-        const { data: created, error } = await sb
+      let error = null;
+
+      if (modalContext.mode === "edit") {
+        ({ error } = await sb.from("family_members").update(payload).eq("id", modalContext.targetId));
+      } else if (modalContext.relation === "root") {
+        ({ error } = await sb.from("family_members").insert([payload]));
+      } else if (modalContext.relation === "child") {
+        payload.parent_id = modalContext.targetId;
+        ({ error } = await sb.from("family_members").insert([payload]));
+      } else if (modalContext.relation === "spouse") {
+        payload.spouse_id = modalContext.targetId;
+        const { data: inserted, error: insErr } = await sb
           .from("family_members")
-          .insert({ name, gender: "other", spouse_id: modalContext.spouseOfId })
+          .insert([payload])
           .select()
           .single();
-        if (error) { errEl.textContent = error.message; return; }
-        await sb.from("family_members").update({ spouse_id: created.id }).eq("id", modalContext.spouseOfId);
-      } else if (modalContext.mode === "edit") {
-        const { error } = await sb.from("family_members").update({ name }).eq("id", modalContext.id);
-        if (error) { errEl.textContent = error.message; return; }
+        error = insErr;
+        if (!error && inserted) {
+          ({ error } = await sb
+            .from("family_members")
+            .update({ spouse_id: inserted.id })
+            .eq("id", modalContext.targetId));
+        }
       }
 
-      document.getElementById("personModal").classList.remove("open");
-      await loadMembers();
-    });
-
-    async function deleteMember(person) {
-      const hasChildren = members.some(m => m.parent_id === person.id);
-      const msg = hasChildren
-        ? `Delete "${person.name}"? Their children will be disconnected from this branch.`
-        : `Delete "${person.name}"?`;
-      if (!confirm(msg)) return;
-
-      if (person.spouse_id) {
-        await sb.from("family_members").update({ spouse_id: null }).eq("id", person.spouse_id);
-      }
-      await sb.from("family_members").delete().eq("id", person.id);
-      selectedId = null;
-      await loadMembers();
-    }
-
-    // -------------------------------------------------------------------------
-    // Header & Modal Controls
-    // -------------------------------------------------------------------------
-    authBtn.addEventListener("click", async () => {
-      if (isAdmin) {
-        await sb.auth.signOut();
-        await checkAuth();
+      if (error) {
+        personStatusMsg.style.color = "#b91c1c";
+        personStatusMsg.textContent = error.message;
       } else {
-        document.getElementById("loginError").textContent = "";
-        document.getElementById("loginModal").classList.add("open");
-        setTimeout(() => document.getElementById("loginEmail").focus(), 50);
+        personModal.classList.remove("open");
+        await loadTree();
       }
     });
 
-    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+    // -------------------------------------------------------------------------
+    // LOGIN / LOGOUT / FORGOT & RESET PASSWORD
+    // -------------------------------------------------------------------------
+    loginOpenBtn.addEventListener("click", () => {
+      loginStatusMsg.textContent = "";
+      loginModal.classList.add("open");
+    });
+
+    loginCancelBtn.addEventListener("click", () => loginModal.classList.remove("open"));
+
+    loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const email = document.getElementById("loginEmail").value.trim();
-      const password = document.getElementById("loginPassword").value;
-      const errEl = document.getElementById("loginError");
-      errEl.textContent = "Signing in...";
+      loginStatusMsg.style.color = "#374151";
+      loginStatusMsg.textContent = "Signing in...";
 
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) { errEl.textContent = error.message; return; }
+      const { error } = await sb.auth.signInWithPassword({
+        email: loginEmail.value.trim(),
+        password: loginPassword.value
+      });
 
-      document.getElementById("loginModal").classList.remove("open");
-      document.getElementById("loginForm").reset();
+      if (error) {
+        loginStatusMsg.style.color = "#b91c1c";
+        loginStatusMsg.textContent = error.message;
+      } else {
+        loginModal.classList.remove("open");
+        loginForm.reset();
+        await checkAuth();
+        await loadTree();
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      await sb.auth.signOut();
+      activePersonId = null;
       await checkAuth();
     });
 
-    document.getElementById("loginCancelBtn").addEventListener("click", () => {
-      document.getElementById("loginModal").classList.remove("open");
+    forgotPasswordBtn.addEventListener("click", async () => {
+      const email = loginEmail.value.trim();
+      if (!email) {
+        loginStatusMsg.style.color = "#b91c1c";
+        loginStatusMsg.textContent = "Enter your email address above first.";
+        return;
+      }
+
+      forgotPasswordBtn.disabled = true;
+      loginStatusMsg.style.color = "#374151";
+      loginStatusMsg.textContent = "Sending reset link...";
+
+      const redirectUrl = window.location.origin + window.location.pathname;
+      const { error } = await sb.auth.resetPasswordForEmail(email, {
+        redirectTo: redirectUrl
+      });
+
+      forgotPasswordBtn.disabled = false;
+
+      if (error) {
+        loginStatusMsg.style.color = "#b91c1c";
+        loginStatusMsg.textContent = error.message;
+      } else {
+        loginStatusMsg.style.color = "#15803d";
+        loginStatusMsg.textContent = "Reset link sent! Check your inbox (and spam).";
+      }
     });
-    document.getElementById("personCancelBtn").addEventListener("click", () => {
-      document.getElementById("personModal").classList.remove("open");
+
+    // Automatically open "Set New Password" modal when clicking the recovery email link
+    sb.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        resetStatusMsg.textContent = "";
+        newPasswordInput.value = "";
+        confirmPasswordInput.value = "";
+        resetPasswordModal.classList.add("open");
+      }
     });
-    addRootBtn.addEventListener("click", () => {
-      openPersonModal({ mode: "root", title: "Add Root Person" });
+
+    cancelResetBtn.addEventListener("click", () => {
+      resetPasswordModal.classList.remove("open");
     });
+
+    saveNewPasswordBtn.addEventListener("click", async () => {
+      const newPassword = newPasswordInput.value;
+      const confirmPassword = confirmPasswordInput.value;
+
+      if (newPassword.length < 6) {
+        resetStatusMsg.style.color = "#b91c1c";
+        resetStatusMsg.textContent = "Password must be at least 6 characters.";
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        resetStatusMsg.style.color = "#b91c1c";
+        resetStatusMsg.textContent = "Passwords do not match.";
+        return;
+      }
+
+      saveNewPasswordBtn.disabled = true;
+      resetStatusMsg.style.color = "#374151";
+      resetStatusMsg.textContent = "Updating password...";
+
+      const { error } = await sb.auth.updateUser({ password: newPassword });
+
+      saveNewPasswordBtn.disabled = false;
+
+      if (error) {
+        resetStatusMsg.style.color = "#b91c1c";
+        resetStatusMsg.textContent = error.message;
+      } else {
+        resetStatusMsg.style.color = "#15803d";
+        resetStatusMsg.textContent = "Password updated! Signing you in...";
+        setTimeout(async () => {
+          resetPasswordModal.classList.remove("open");
+          window.history.replaceState(null, "", window.location.pathname);
+          await checkAuth();
+        }, 900);
+      }
+    });
+
+    // -------------------------------------------------------------------------
+    // SEARCH, EXPORT, ZOOM
+    // -------------------------------------------------------------------------
+    searchInput.addEventListener("input", renderTree);
 
     exportBtn.addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(members, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `family-tree-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.download = `family-tree-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
     });
 
-    document.getElementById("searchInput").addEventListener("input", (e) => {
-      searchTerm = e.target.value.trim().toLowerCase();
-      renderTree();
-    });
-
-    // Click empty background to deselect
-    viewport.addEventListener("click", () => {
-      if (selectedId) { selectedId = null; renderTree(); }
-    });
-
-    // -------------------------------------------------------------------------
-    // Pan & Zoom
-    // -------------------------------------------------------------------------
-    function applyTransform() {
-      canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
-      document.getElementById("zoomResetBtn").textContent = `${Math.round(scale * 100)}%`;
+    function applyZoom() {
+      treeContainer.style.transform = `scale(${currentZoom})`;
+      zoomLabel.textContent = `${Math.round(currentZoom * 100)}%`;
     }
-
-    viewport.addEventListener("mousedown", (e) => {
-      if (e.target.closest(".person-card") || e.target.closest(".admin-actions")) return;
-      isPanning = true;
-      startX = e.clientX - panX;
-      startY = e.clientY - panY;
-      viewport.classList.add("grabbing");
+    zoomInBtn.addEventListener("click", () => {
+      currentZoom = Math.min(2, currentZoom + 0.1);
+      applyZoom();
+    });
+    zoomOutBtn.addEventListener("click", () => {
+      currentZoom = Math.max(0.4, currentZoom - 0.1);
+      applyZoom();
     });
 
-    window.addEventListener("mousemove", (e) => {
-      if (!isPanning) return;
-      panX = e.clientX - startX;
-      panY = e.clientY - startY;
-      applyTransform();
-    });
-
-    window.addEventListener("mouseup", () => {
-      isPanning = false;
-      viewport.classList.remove("grabbing");
-    });
-
-    viewport.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      const delta = e.deltaY < 0 ? 0.1 : -0.1;
-      scale = Math.min(2, Math.max(0.3, +(scale + delta).toFixed(2)));
-      applyTransform();
-    }, { passive: false });
-
-    document.getElementById("zoomInBtn").addEventListener("click", () => {
-      scale = Math.min(2, +(scale + 0.15).toFixed(2));
-      applyTransform();
-    });
-    document.getElementById("zoomOutBtn").addEventListener("click", () => {
-      scale = Math.max(0.3, +(scale - 0.15).toFixed(2));
-      applyTransform();
-    });
-    document.getElementById("zoomResetBtn").addEventListener("click", () => {
-      scale = 1; panX = 40; panY = 40;
-      applyTransform();
-    });
-
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
-    }
-
-    init();
+    // Init
+    checkAuth().then(loadTree);
   </script>
 </body>
 </html>
