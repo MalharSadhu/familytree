@@ -16,12 +16,10 @@
       --primary-hover: #1d4ed8;
       --danger: #dc2626;
       --line: #94a3b8;
-      --male: #e0f2fe;
-      --male-border: #38bdf8;
-      --female: #fce7f3;
-      --female-border: #f472b6;
-      --other: #f3f4f6;
-      --other-border: #9ca3af;
+      --card-bg: #ffffff;
+      --card-border: #38bdf8;
+      --daughter-bg: #fdf2f8;
+      --daughter-border: #f9a8d4;
     }
 
     * { box-sizing: border-box; }
@@ -162,7 +160,7 @@
       list-style-type: none;
       text-align: center;
       position: relative;
-      padding: 24px 10px 0 10px;
+      padding: 24px 12px 0 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -212,85 +210,140 @@
     }
     .tree > ul {
       padding-top: 0;
-      gap: 28px;
+      gap: 32px;
     }
     .tree > ul > li::before,
     .tree > ul > li::after {
       display: none;
     }
 
-    /* Couple / Node Cards */
-    .couple-wrapper {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      position: relative;
-    }
-    .couple-link {
-      width: 14px;
-      height: 2px;
-      background: #64748b;
-      flex-shrink: 0;
-    }
-    .person-card {
-      min-width: 148px;
-      max-width: 185px;
-      background: var(--other);
-      border: 2px solid var(--other-border);
-      border-radius: 10px;
-      padding: 10px 12px;
+    /* Compact Household Box (Husband - Wife + Daughters inside) */
+    .household-card {
+      min-width: 210px;
+      max-width: 270px;
+      background: var(--card-bg);
+      border: 2px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px 14px;
       cursor: pointer;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
       transition: transform 0.12s, box-shadow 0.12s;
-      text-align: center;
+      text-align: left;
       position: relative;
     }
-    .person-card.male {
-      background: var(--male);
-      border-color: var(--male-border);
-    }
-    .person-card.female {
-      background: var(--female);
-      border-color: var(--female-border);
-    }
-    .person-card:hover {
+    .household-card:hover {
       transform: translateY(-2px);
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.1);
     }
-    .person-card.highlight {
+    .household-card.highlight {
       outline: 3px solid #f59e0b;
       outline-offset: 2px;
     }
-    .person-name {
+    .couple-header {
+      text-align: center;
+      padding-bottom: 4px;
+    }
+    .couple-names {
       font-weight: 700;
-      font-size: 14px;
-      line-height: 1.25;
+      font-size: 15px;
+      line-height: 1.3;
       word-break: break-word;
+      color: #0f172a;
     }
     .person-meta {
       font-size: 11px;
       color: var(--muted);
-      margin-top: 4px;
+      margin-top: 3px;
+      word-break: break-word;
+      text-align: center;
+    }
+    .spouse-meta {
+      font-size: 11px;
+      color: #be185d;
+      margin-top: 2px;
+      word-break: break-word;
+      text-align: center;
+    }
+
+    /* Daughters list inside the same box */
+    .daughters-section {
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .daughter-item {
+      background: var(--daughter-bg);
+      border: 1px solid var(--daughter-border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .daughter-item.highlight {
+      outline: 2px solid #f59e0b;
+    }
+    .daughter-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .daughter-name {
+      font-weight: 600;
+      color: #831843;
       word-break: break-word;
     }
+    .daughter-note {
+      font-size: 11px;
+      color: #6b7280;
+      word-break: break-word;
+    }
+    .mini-btns {
+      display: inline-flex;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .mini-btns button {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      cursor: pointer;
+      color: #334155;
+    }
+    .mini-btns button.del {
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    /* Action buttons shown when Admin clicks a box */
     .node-actions {
       display: none;
-      margin-top: 8px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
       gap: 4px;
       flex-wrap: wrap;
       justify-content: center;
     }
-    .person-card.active .node-actions {
+    .household-card.active .node-actions {
       display: flex;
     }
     .node-actions button {
       font-size: 11px;
-      padding: 3px 6px;
+      padding: 3px 7px;
       border-radius: 4px;
       border: 1px solid #cbd5e1;
       background: #fff;
       cursor: pointer;
       font-weight: 600;
+      color: #1e293b;
     }
     .node-actions button:hover { background: #f1f5f9; }
     .node-actions button.del {
@@ -445,25 +498,17 @@
     </div>
   </div>
 
-  <!-- Add / Edit Person Modal -->
+  <!-- Add / Edit Person Modal (Only Name & Note) -->
   <div id="personModal" class="modal-backdrop">
     <div class="modal">
       <h3 id="personModalTitle">Add Person</h3>
       <form id="personForm">
         <div class="field">
-          <label for="personName">Full Name *</label>
+          <label for="personName">Name *</label>
           <input type="text" id="personName" required />
         </div>
         <div class="field">
-          <label for="personGender">Gender</label>
-          <select id="personGender">
-            <option value="male">Male</option>
-            <option value="female">Female</option>
-            <option value="other">Other</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="personNotes">Notes / Comment (optional)</label>
+          <label for="personNotes">Note / Comment (optional)</label>
           <textarea id="personNotes" rows="3" placeholder="Location, details, etc."></textarea>
         </div>
         <p id="personStatusMsg" class="status-msg"></p>
@@ -489,7 +534,7 @@
     let isAdmin = false;
     let currentZoom = 1;
     let activePersonId = null;
-    let modalContext = { mode: "add", targetId: null, relation: null };
+    let modalContext = { mode: "add", targetId: null, relation: null, gender: "male" };
 
     // DOM Elements
     const modeBadge = document.getElementById("modeBadge");
@@ -519,7 +564,6 @@
     const personModalTitle = document.getElementById("personModalTitle");
     const personForm = document.getElementById("personForm");
     const personName = document.getElementById("personName");
-    const personGender = document.getElementById("personGender");
     const personNotes = document.getElementById("personNotes");
     const personStatusMsg = document.getElementById("personStatusMsg");
     const personCancelBtn = document.getElementById("personCancelBtn");
@@ -579,7 +623,8 @@
     }
 
     // -------------------------------------------------------------------------
-    // RENDER TREE
+    // RENDER COMPACT HOUSEHOLD TREE
+    // Husband - Wife in one box, daughters listed inside, branch only for sons
     // -------------------------------------------------------------------------
     function renderTree() {
       const q = searchInput.value.trim().toLowerCase();
@@ -611,46 +656,75 @@
         return true;
       });
 
-      function buildCard(person) {
-        const isMatch = q && person.name.toLowerCase().includes(q);
-        const cls = ["person-card", person.gender || "other"];
-        if (isMatch) cls.push("highlight");
-        if (isAdmin && activePersonId === person.id) cls.push("active");
+      function buildNode(person) {
+        const spouse = person.spouse_id ? byId.get(person.spouse_id) : null;
+        if (spouse) renderedSpouses.add(spouse.id);
+
+        // Split children: daughters stay inside this box, sons get their own branch
+        const allChildren = members.filter(
+          m => m.parent_id === person.id || (spouse && m.parent_id === spouse.id)
+        );
+        const daughters = allChildren.filter(c => c.gender === "female");
+        const sons = allChildren.filter(c => c.gender !== "female");
+
+        const personMatch = q && person.name.toLowerCase().includes(q);
+        const spouseMatch = q && spouse && spouse.name.toLowerCase().includes(q);
+        const cardCls = ["household-card"];
+        if (personMatch || spouseMatch) cardCls.push("highlight");
+        if (isAdmin && activePersonId === person.id) cardCls.push("active");
+
+        const coupleTitle = spouse
+          ? `${escapeHtml(person.name)} – ${escapeHtml(spouse.name)}`
+          : escapeHtml(person.name);
+
+        const daughtersHtml = daughters.length
+          ? `<div class="daughters-section" onclick="event.stopPropagation()">
+              ${daughters.map(d => {
+                const dMatch = q && d.name.toLowerCase().includes(q);
+                return `
+                  <div class="daughter-item ${dMatch ? "highlight" : ""}">
+                    <div class="daughter-row">
+                      <span class="daughter-name">• ${escapeHtml(d.name)}</span>
+                      ${isAdmin ? `
+                        <span class="mini-btns">
+                          <button onclick="openEditPerson('${d.id}')" title="Edit">Edit</button>
+                          <button class="del" onclick="deletePerson('${d.id}')" title="Delete">×</button>
+                        </span>` : ""}
+                    </div>
+                    ${d.notes ? `<div class="daughter-note">${escapeHtml(d.notes)}</div>` : ""}
+                  </div>`;
+              }).join("")}
+            </div>`
+          : "";
 
         const actionsHtml = isAdmin ? `
           <div class="node-actions" onclick="event.stopPropagation()">
             <button onclick="openAddChild('${person.id}', 'male')">+ Son</button>
             <button onclick="openAddChild('${person.id}', 'female')">+ Daughter</button>
-            ${!person.spouse_id ? `<button onclick="openAddSpouse('${person.id}')">+ Spouse</button>` : ""}
+            ${!spouse
+              ? `<button onclick="openAddSpouse('${person.id}')">+ Wife</button>`
+              : `<button onclick="openEditPerson('${spouse.id}')">Edit Wife</button>`}
             <button onclick="openEditPerson('${person.id}')">Edit</button>
             <button class="del" onclick="deletePerson('${person.id}')">Delete</button>
           </div>` : "";
 
-        return `
-          <div class="${cls.join(" ")}" onclick="toggleActive('${person.id}')">
-            <div class="person-name">${escapeHtml(person.name)}</div>
-            ${person.notes ? `<div class="person-meta">${escapeHtml(person.notes)}</div>` : ""}
+        const cardHtml = `
+          <div class="${cardCls.join(" ")}" onclick="toggleActive('${person.id}')">
+            <div class="couple-header">
+              <div class="couple-names">${coupleTitle}</div>
+              ${person.notes ? `<div class="person-meta">${escapeHtml(person.notes)}</div>` : ""}
+              ${spouse && spouse.notes ? `<div class="spouse-meta">${escapeHtml(spouse.name)}: ${escapeHtml(spouse.notes)}</div>` : ""}
+            </div>
+            ${daughtersHtml}
             ${actionsHtml}
           </div>`;
-      }
 
-      function buildNode(person) {
-        const spouse = person.spouse_id ? byId.get(person.spouse_id) : null;
-        if (spouse) renderedSpouses.add(spouse.id);
-
-        const children = members.filter(
-          m => m.parent_id === person.id || (spouse && m.parent_id === spouse.id)
-        );
-
-        const coupleHtml = spouse
-          ? `<div class="couple-wrapper">${buildCard(person)}<div class="couple-link"></div>${buildCard(spouse)}</div>`
-          : `<div class="couple-wrapper">${buildCard(person)}</div>`;
-
-        const childrenHtml = children.length
-          ? `<ul>${children.map(c => buildNode(c)).join("")}</ul>`
+        // Branch down ONLY for sons
+        const sonsHtml = sons.length
+          ? `<ul>${sons.map(s => buildNode(s)).join("")}</ul>`
           : "";
 
-        return `<li>${coupleHtml}${childrenHtml}</li>`;
+        return `<li>${cardHtml}${sonsHtml}</li>`;
       }
 
       treeContainer.innerHTML = `<div class="tree"><ul>${roots.map(r => buildNode(r)).join("")}</ul></div>`;
@@ -671,10 +745,10 @@
     }
 
     // -------------------------------------------------------------------------
-    // PERSON MODAL (ADD / EDIT / DELETE)
+    // PERSON MODAL (ADD / EDIT / DELETE — Name & Note only)
     // -------------------------------------------------------------------------
     window.openAddRoot = function() {
-      modalContext = { mode: "add", targetId: null, relation: "root" };
+      modalContext = { mode: "add", targetId: null, relation: "root", gender: "male" };
       personModalTitle.textContent = "Add Root Person";
       personForm.reset();
       personStatusMsg.textContent = "";
@@ -682,17 +756,16 @@
     };
 
     window.openAddChild = function(parentId, gender) {
-      modalContext = { mode: "add", targetId: parentId, relation: "child" };
+      modalContext = { mode: "add", targetId: parentId, relation: "child", gender };
       personModalTitle.textContent = gender === "female" ? "Add Daughter" : "Add Son";
       personForm.reset();
-      personGender.value = gender;
       personStatusMsg.textContent = "";
       personModal.classList.add("open");
     };
 
     window.openAddSpouse = function(personId) {
-      modalContext = { mode: "add", targetId: personId, relation: "spouse" };
-      personModalTitle.textContent = "Add Spouse";
+      modalContext = { mode: "add", targetId: personId, relation: "spouse", gender: "female" };
+      personModalTitle.textContent = "Add Wife / Spouse";
       personForm.reset();
       personStatusMsg.textContent = "";
       personModal.classList.add("open");
@@ -701,10 +774,9 @@
     window.openEditPerson = function(personId) {
       const p = members.find(m => m.id === personId);
       if (!p) return;
-      modalContext = { mode: "edit", targetId: personId, relation: null };
-      personModalTitle.textContent = "Edit Person";
+      modalContext = { mode: "edit", targetId: personId, relation: null, gender: p.gender || "male" };
+      personModalTitle.textContent = `Edit ${p.name}`;
       personName.value = p.name || "";
-      personGender.value = p.gender || "male";
       personNotes.value = p.notes || "";
       personStatusMsg.textContent = "";
       personModal.classList.add("open");
@@ -713,7 +785,7 @@
     window.deletePerson = async function(personId) {
       const p = members.find(m => m.id === personId);
       if (!p) return;
-      if (!confirm(`Delete "${p.name}"? (Direct children will lose this parent link.)`)) return;
+      if (!confirm(`Delete "${p.name}"? (Any linked children will be unlinked.)`)) return;
 
       if (p.spouse_id) {
         await sb.from("family_members").update({ spouse_id: null }).eq("id", p.spouse_id);
@@ -739,7 +811,6 @@
 
       const payload = {
         name: personName.value.trim(),
-        gender: personGender.value,
         notes: personNotes.value.trim() || null
       };
 
@@ -748,11 +819,14 @@
       if (modalContext.mode === "edit") {
         ({ error } = await sb.from("family_members").update(payload).eq("id", modalContext.targetId));
       } else if (modalContext.relation === "root") {
+        payload.gender = "male";
         ({ error } = await sb.from("family_members").insert([payload]));
       } else if (modalContext.relation === "child") {
+        payload.gender = modalContext.gender;
         payload.parent_id = modalContext.targetId;
         ({ error } = await sb.from("family_members").insert([payload]));
       } else if (modalContext.relation === "spouse") {
+        payload.gender = "female";
         payload.spouse_id = modalContext.targetId;
         const { data: inserted, error: insErr } = await sb
           .from("family_members")
