@@ -607,7 +607,6 @@
       const byId = new Map(members.map(m => [m.id, m]));
       const renderedSpouses = new Set();
 
-      // Root nodes: no parent_id, and not already displayed as someone else's spouse
       const roots = members.filter(m => {
         if (m.parent_id) return false;
         if (renderedSpouses.has(m.id)) return false;
@@ -859,7 +858,6 @@
       }
     });
 
-    // Automatically open "Set New Password" modal when clicking the recovery email link
     sb.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") {
         resetStatusMsg.textContent = "";
