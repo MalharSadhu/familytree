@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Family Tree</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -100,6 +101,7 @@
       cursor: pointer;
     }
     .btn:hover { background: #f3f4f6; }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
     .btn-primary {
       background: var(--primary);
       border-color: var(--primary);
@@ -419,6 +421,21 @@
       margin: 8px 0 0;
       min-height: 18px;
     }
+
+    /* Clean PDF / Print output */
+    @media print {
+      header, .zoom-controls, .node-actions, .mini-btns {
+        display: none !important;
+      }
+      main {
+        padding: 0;
+        background: none;
+        overflow: visible;
+      }
+      #treeContainer {
+        transform: scale(1) !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -430,6 +447,8 @@
     </div>
     <div class="header-right">
       <input type="text" id="searchInput" placeholder="Search name..." />
+      <button id="downloadImgBtn" class="btn">Download PNG</button>
+      <button id="printPdfBtn" class="btn">Save PDF</button>
       <button id="addRootBtn" class="btn btn-primary" style="display:none;">+ Add Root Person</button>
       <button id="exportBtn" class="btn" style="display:none;">Export JSON</button>
       <button id="loginOpenBtn" class="btn">Admin Login</button>
@@ -540,6 +559,8 @@
     const modeBadge = document.getElementById("modeBadge");
     const addRootBtn = document.getElementById("addRootBtn");
     const exportBtn = document.getElementById("exportBtn");
+    const downloadImgBtn = document.getElementById("downloadImgBtn");
+    const printPdfBtn = document.getElementById("printPdfBtn");
     const loginOpenBtn = document.getElementById("loginOpenBtn");
     const logoutBtn = document.getElementById("logoutBtn");
     const treeContainer = document.getElementById("treeContainer");
@@ -660,7 +681,6 @@
         const spouse = person.spouse_id ? byId.get(person.spouse_id) : null;
         if (spouse) renderedSpouses.add(spouse.id);
 
-        // Split children: daughters stay inside this box, sons get their own branch
         const allChildren = members.filter(
           m => m.parent_id === person.id || (spouse && m.parent_id === spouse.id)
         );
@@ -719,7 +739,6 @@
             ${actionsHtml}
           </div>`;
 
-        // Branch down ONLY for sons
         const sonsHtml = sons.length
           ? `<ul>${sons.map(s => buildNode(s)).join("")}</ul>`
           : "";
@@ -967,9 +986,40 @@
     });
 
     // -------------------------------------------------------------------------
-    // SEARCH, EXPORT, ZOOM
+    // SEARCH, DOWNLOAD PNG / PDF, EXPORT JSON, ZOOM
     // -------------------------------------------------------------------------
     searchInput.addEventListener("input", renderTree);
+
+    downloadImgBtn.addEventListener("click", async () => {
+      const prevTransform = treeContainer.style.transform;
+      const prevLabel = downloadImgBtn.textContent;
+
+      downloadImgBtn.disabled = true;
+      downloadImgBtn.textContent = "Generating...";
+      treeContainer.style.transform = "scale(1)";
+
+      try {
+        const canvas = await html2canvas(treeContainer, {
+          backgroundColor: "#f4f6f9",
+          scale: 2,
+          useCORS: true
+        });
+        const link = document.createElement("a");
+        link.download = `family-tree-${new Date().toISOString().slice(0, 10)}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      } catch (err) {
+        alert("Could not generate image: " + err.message);
+      } finally {
+        treeContainer.style.transform = prevTransform;
+        downloadImgBtn.disabled = false;
+        downloadImgBtn.textContent = prevLabel;
+      }
+    });
+
+    printPdfBtn.addEventListener("click", () => {
+      window.print();
+    });
 
     exportBtn.addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(members, null, 2)], { type: "application/json" });
