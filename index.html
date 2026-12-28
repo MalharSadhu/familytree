@@ -80,7 +80,6 @@
     input[type="text"],
     input[type="email"],
     input[type="password"],
-    input[type="date"],
     select,
     textarea {
       font-family: inherit;
@@ -271,7 +270,8 @@
     .person-meta {
       font-size: 11px;
       color: var(--muted);
-      margin-top: 3px;
+      margin-top: 4px;
+      word-break: break-word;
     }
     .node-actions {
       display: none;
@@ -463,16 +463,8 @@
           </select>
         </div>
         <div class="field">
-          <label for="personBirthYear">Birth Year</label>
-          <input type="text" id="personBirthYear" placeholder="e.g. 1965" />
-        </div>
-        <div class="field">
-          <label for="personDeathYear">Death Year (optional)</label>
-          <input type="text" id="personDeathYear" placeholder="e.g. 2020" />
-        </div>
-        <div class="field">
-          <label for="personNotes">Notes (optional)</label>
-          <textarea id="personNotes" rows="2" placeholder="Location, nickname, etc."></textarea>
+          <label for="personNotes">Notes / Comment (optional)</label>
+          <textarea id="personNotes" rows="3" placeholder="Location, details, etc."></textarea>
         </div>
         <p id="personStatusMsg" class="status-msg"></p>
         <div class="modal-footer">
@@ -485,7 +477,7 @@
 
   <script>
     // =========================================================================
-    // CONFIGURATION — Double-check your Supabase publishable key below
+    // CONFIGURATION
     // =========================================================================
     const SUPABASE_URL = "https://mqpfkpvawvympvxwprud.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_DwWJcpCZ9oaW7A-7Znlg8A_lcc27FdF";
@@ -528,8 +520,6 @@
     const personForm = document.getElementById("personForm");
     const personName = document.getElementById("personName");
     const personGender = document.getElementById("personGender");
-    const personBirthYear = document.getElementById("personBirthYear");
-    const personDeathYear = document.getElementById("personDeathYear");
     const personNotes = document.getElementById("personNotes");
     const personStatusMsg = document.getElementById("personStatusMsg");
     const personCancelBtn = document.getElementById("personCancelBtn");
@@ -623,7 +613,6 @@
 
       function buildCard(person) {
         const isMatch = q && person.name.toLowerCase().includes(q);
-        const years = [person.birth_year, person.death_year].filter(Boolean).join(" – ");
         const cls = ["person-card", person.gender || "other"];
         if (isMatch) cls.push("highlight");
         if (isAdmin && activePersonId === person.id) cls.push("active");
@@ -640,7 +629,6 @@
         return `
           <div class="${cls.join(" ")}" onclick="toggleActive('${person.id}')">
             <div class="person-name">${escapeHtml(person.name)}</div>
-            ${years ? `<div class="person-meta">${escapeHtml(years)}</div>` : ""}
             ${person.notes ? `<div class="person-meta">${escapeHtml(person.notes)}</div>` : ""}
             ${actionsHtml}
           </div>`;
@@ -717,8 +705,6 @@
       personModalTitle.textContent = "Edit Person";
       personName.value = p.name || "";
       personGender.value = p.gender || "male";
-      personBirthYear.value = p.birth_year || "";
-      personDeathYear.value = p.death_year || "";
       personNotes.value = p.notes || "";
       personStatusMsg.textContent = "";
       personModal.classList.add("open");
@@ -754,8 +740,6 @@
       const payload = {
         name: personName.value.trim(),
         gender: personGender.value,
-        birth_year: personBirthYear.value.trim() || null,
-        death_year: personDeathYear.value.trim() || null,
         notes: personNotes.value.trim() || null
       };
 
