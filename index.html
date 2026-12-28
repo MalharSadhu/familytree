@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Family Tree</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --son: #3b82f6;
+      --son-bg: #eff6ff;
+      --daughter: #ec4899;
+      --daughter-bg: #fdf2f8;
+      --danger: #dc2626;
+      --line: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Bar */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 20;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .badge.admin {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    input[type="search"], input[type="text"], input[type="email"], input[type="password"] {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      outline: none;
+      background: #fff;
+    }
+    input:focus { border-color: var(--primary); }
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: #f1f5f9; }
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--primary-hover); }
+    button.danger {
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+    button.danger:hover { background: #fef2f2; }
+
+    /* Viewport */
+    #viewport {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    #viewport.grabbing { cursor: grabbing; }
+    #canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      min-width: 100%;
+      min-height: 100%;
+      padding: 60px;
+    }
+
+    /* Tree Layout */
+    .tree {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 48px;
+    }
+    .roots-row {
+      display: inline-flex;
+      align-items: flex-start;
+      gap: 56px;
+    }
+    .family-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .couple-row {
+      display: flex;
+      align-items: center;
+      position: relative;
+    }
+    .spouse-connector {
+      width: 28px;
+      height: 2px;
+      background: var(--line);
+    }
+
+    /* Person Card */
+    .person-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .person-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 16px;
+      min-width: 130px;
+      max-width: 200px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      user-select: none;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.12s;
+      word-wrap: break-word;
+    }
+    .person-card:hover {
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    .person-card.son {
+      border-color: var(--son);
+      background: var(--son-bg);
+    }
+    .person-card.daughter {
+      border-color: var(--daughter);
+      background: var(--daughter-bg);
+    }
+    .person-card.highlight {
+      outline: 3px solid #f59e0b;
+      outline-offset: 2px;
+    }
+
+    /* Admin Action Bar under selected card */
+    .admin-actions {
+      display: flex;
+      gap: 4px;
+      margin-top: 6px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      z-index: 10;
+      white-space: nowrap;
+    }
+    .admin-actions button {
+      padding: 3px 7px;
+      font-size: 11px;
+    }
+
+    /* Branch Lines */
+    .children-connector-down {
+      width: 2px;
+      height: 24px;
+      background: var(--line);
+    }
+    .children-row {
+      display: flex;
+      align-items: flex-start;
+      position: relative;
+      padding-top: 24px;
+      gap: 24px;
+    }
+    .child-branch {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .child-branch::before {
+      content: "";
+      position: absolute;
+      top: -24px;
+      width: 2px;
+      height: 24px;
+      background: var(--line);
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    /* Horizontal bar connecting siblings */
+    .children-row::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      height: 2px;
+      background: var(--line);
+      left: 0;
+      right: 0;
+    }
+    .children-row.single::before {
+      display: none;
+    }
+    .child-branch:first-child::after,
+    .child-branch:last-child::after {
+      content: "";
+      position: absolute;
+      top: -25px;
+      height: 4px;
+      background: var(--bg);
+      width: 50%;
+    }
+    .child-branch:first-child::after { left: 0; }
+    .child-branch:last-child::after { right: 0; }
+    .children-row.single .child-branch::after { display: none; }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 60px 24px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      max-width: 420px;
+      margin: 40px auto;
+    }
+    .empty-state h2 { font-size: 18px; margin-bottom: 8px; }
+    .empty-state p { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+
+    /* Zoom Pill */
+    .zoom-bar {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px;
+      display: flex;
+      gap: 4px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      z-index: 20;
+    }
+    .zoom-bar button { padding: 4px 10px; font-size: 13px; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 20px;
+      width: 92%;
+      max-width: 360px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .modal h3 { font-size: 16px; margin-bottom: 12px; }
+    .modal label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+      margin-top: 10px;
+    }
+    .modal input { width: 100%; }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .error-msg {
+      color: var(--danger);
+      font-size: 12px;
+      margin-top: 8px;
+      min-height: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span>Family Tree</span>
+      <span id="roleBadge" class="badge">Public View</span>
+    </div>
+    <div class="controls">
+      <input type="search" id="searchInput" placeholder="Search name..." />
+      <button id="addRootBtn" class="primary" style="display:none;">+ Add Root Person</button>
+      <button id="exportBtn" style="display:none;">Export JSON</button>
+      <button id="authBtn">Admin Login</button>
+    </div>
+  </header>
+
+  <div id="viewport">
+    <div id="canvas">
+      <div id="treeContainer" class="tree"></div>
+    </div>
+  </div>
+
+  <div class="zoom-bar">
+    <button id="zoomOutBtn" title="Zoom out">−</button>
+    <button id="zoomResetBtn" title="Reset view">100%</button>
+    <button id="zoomInBtn" title="Zoom in">+</button>
+  </div>
+
+  <!-- Admin Login Modal -->
+  <div id="loginModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Admin Login</h3>
+      <form id="loginForm">
+        <label for="loginEmail">Email</label>
+        <input id="loginEmail" type="email" required placeholder="admin@example.com" />
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" required placeholder="Password" />
+        <div id="loginError" class="error-msg"></div>
+        <div class="modal-actions">
+          <button type="button" id="loginCancelBtn">Cancel</button>
+          <button type="submit" class="primary">Sign In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Person Modal -->
+  <div id="personModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="personModalTitle">Add Person</h3>
+      <form id="personForm">
+        <label for="personName">Name</label>
+        <input id="personName" type="text" required placeholder="Enter name..." />
+        <div id="personError" class="error-msg"></div>
+        <div class="modal-actions">
+          <button type="button" id="personCancelBtn">Cancel</button>
+          <button type="submit" class="primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION — Paste your Supabase publishable key below
+    // =========================================================================
+    const SUPABASE_URL = "https://mqpfkpvawvympvxwprud.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_DwWJcpCZ9oaW7A-7Znlg8A_lcc27FdF";
+    // =========================================================================
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    let members = [];
+    let isAdmin = false;
+    let selectedId = null;
+    let searchTerm = "";
+    let modalContext = null;
+
+    // Pan & Zoom state
+    let scale = 1, panX = 40, panY = 40;
+    let isPanning = false, startX = 0, startY = 0;
+
+    const canvas = document.getElementById("canvas");
+    const viewport = document.getElementById("viewport");
+    const treeContainer = document.getElementById("treeContainer");
+    const roleBadge = document.getElementById("roleBadge");
+    const authBtn = document.getElementById("authBtn");
+    const addRootBtn = document.getElementById("addRootBtn");
+    const exportBtn = document.getElementById("exportBtn");
+
+    // -------------------------------------------------------------------------
+    // Init & Auth
+    // -------------------------------------------------------------------------
+    async function init() {
+      await checkAuth();
+      await loadMembers();
+      applyTransform();
+    }
+
+    async function checkAuth() {
+      const { data: { session } } = await sb.auth.getSession();
+      isAdmin = false;
+
+      if (session?.user?.email) {
+        const { data } = await sb
+          .from("admins")
+          .select("email")
+          .eq("email", session.user.email.toLowerCase())
+          .maybeSingle();
+
+        if (data) isAdmin = true;
+      }
+
+      roleBadge.textContent = isAdmin ? "Admin Mode" : "Public View";
+      roleBadge.className = isAdmin ? "badge admin" : "badge";
+      authBtn.textContent = isAdmin ? "Logout" : "Admin Login";
+      addRootBtn.style.display = isAdmin ? "inline-block" : "none";
+      exportBtn.style.display = isAdmin ? "inline-block" : "none";
+      if (!isAdmin) selectedId = null;
+      renderTree();
+    }
+
+    async function loadMembers() {
+      const { data, error } = await sb
+        .from("family_members")
+        .select("*")
+        .order("created_at", { ascending: true });
+
+      if (error) {
+        treeContainer.innerHTML = `<div class="empty-state"><h2>Could not load tree</h2><p>${escapeHtml(error.message)}</p></div>`;
+        return;
+      }
+      members = data || [];
+      renderTree();
+    }
+
+    // -------------------------------------------------------------------------
+    // Tree Rendering
+    // -------------------------------------------------------------------------
+    function renderTree() {
+      treeContainer.innerHTML = "";
+
+      if (members.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.innerHTML = isAdmin
+          ? `<h2>Your tree is empty</h2><p>Click <b>+ Add Root Person</b> above to add the first ancestor from your physical tree.</p>`
+          : `<h2>No family members added yet</h2><p>The family tree is currently empty.</p>`;
+        treeContainer.appendChild(empty);
+        return;
+      }
+
+      const byId = new Map(members.map(m => [m.id, m]));
+      const rendered = new Set();
+
+      // Identify root nodes (no parent_id, and spouse also has no parent_id)
+      const roots = members.filter(m => {
+        if (m.parent_id) return false;
+        if (m.spouse_id) {
+          const sp = byId.get(m.spouse_id);
+          if (sp && sp.parent_id) return false;
+        }
+        return true;
+      });
+
+      const rootsRow = document.createElement("div");
+      rootsRow.className = "roots-row";
+
+      for (const root of roots) {
+        if (rendered.has(root.id)) continue;
+        rootsRow.appendChild(buildUnit(root, byId, rendered));
+      }
+
+      treeContainer.appendChild(rootsRow);
+    }
+
+    function buildUnit(person, byId, rendered) {
+      rendered.add(person.id);
+      const unit = document.createElement("div");
+      unit.className = "family-unit";
+
+      const coupleRow = document.createElement("div");
+      coupleRow.className = "couple-row";
+      coupleRow.appendChild(buildPersonNode(person));
+
+      let spouse = person.spouse_id ? byId.get(person.spouse_id) : null;
+      if (!spouse) {
+        spouse = members.find(m => m.spouse_id === person.id && !rendered.has(m.id));
+      }
+
+      if (spouse && !rendered.has(spouse.id)) {
+        rendered.add(spouse.id);
+        const link = document.createElement("div");
+        link.className = "spouse-connector";
+        coupleRow.appendChild(link);
+        coupleRow.appendChild(buildPersonNode(spouse));
+      }
+
+      unit.appendChild(coupleRow);
+
+      // Children attached to either partner
+      const children = members.filter(
+        m => m.parent_id === person.id || (spouse && m.parent_id === spouse.id)
+      ).filter(m => !rendered.has(m.id));
+
+      if (children.length > 0) {
+        const down = document.createElement("div");
+        down.className = "children-connector-down";
+        unit.appendChild(down);
+
+        const row = document.createElement("div");
+        row.className = children.length === 1 ? "children-row single" : "children-row";
+
+        for (const child of children) {
+          const branch = document.createElement("div");
+          branch.className = "child-branch";
+          branch.appendChild(buildUnit(child, byId, rendered));
+          row.appendChild(branch);
+        }
+        unit.appendChild(row);
+      }
+
+      return unit;
+    }
+
+    function buildPersonNode(person) {
+      const wrap = document.createElement("div");
+      wrap.className = "person-wrap";
+
+      const card = document.createElement("div");
+      const matches = searchTerm && person.name.toLowerCase().includes(searchTerm);
+      card.className = [
+        "person-card",
+        person.gender === "son" ? "son" : "",
+        person.gender === "daughter" ? "daughter" : "",
+        matches ? "highlight" : ""
+      ].join(" ");
+      card.textContent = person.name;
+
+      card.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!isAdmin) return;
+        selectedId = selectedId === person.id ? null : person.id;
+        renderTree();
+      });
+
+      wrap.appendChild(card);
+
+      if (isAdmin && selectedId === person.id) {
+        const bar = document.createElement("div");
+        bar.className = "admin-actions";
+        bar.addEventListener("click", e => e.stopPropagation());
+
+        const actions = [
+          { label: "+ Son", fn: () => openPersonModal({ mode: "child", parentId: person.id, gender: "son", title: `Add Son to ${person.name}` }) },
+          { label: "+ Daughter", fn: () => openPersonModal({ mode: "child", parentId: person.id, gender: "daughter", title: `Add Daughter to ${person.name}` }) },
+          { label: "+ Spouse", fn: () => openPersonModal({ mode: "spouse", spouseOfId: person.id, title: `Add Spouse to ${person.name}` }) },
+          { label: "Edit", fn: () => openPersonModal({ mode: "edit", id: person.id, name: person.name, title: "Edit Name" }) },
+          { label: "Delete", cls: "danger", fn: () => deleteMember(person) }
+        ];
+
+        for (const a of actions) {
+          const btn = document.createElement("button");
+          btn.textContent = a.label;
+          if (a.cls) btn.className = a.cls;
+          btn.addEventListener("click", a.fn);
+          bar.appendChild(btn);
+        }
+        wrap.appendChild(bar);
+      }
+
+      return wrap;
+    }
+
+    // -------------------------------------------------------------------------
+    // Admin CRUD Actions
+    // -------------------------------------------------------------------------
+    function openPersonModal(ctx) {
+      modalContext = ctx;
+      document.getElementById("personModalTitle").textContent = ctx.title;
+      document.getElementById("personName").value = ctx.name || "";
+      document.getElementById("personError").textContent = "";
+      document.getElementById("personModal").classList.add("open");
+      setTimeout(() => document.getElementById("personName").focus(), 50);
+    }
+
+    document.getElementById("personForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("personName").value.trim();
+      const errEl = document.getElementById("personError");
+      if (!name) return;
+
+      errEl.textContent = "Saving...";
+
+      if (modalContext.mode === "root") {
+        const { error } = await sb.from("family_members").insert({ name, gender: "other" });
+        if (error) { errEl.textContent = error.message; return; }
+      } else if (modalContext.mode === "child") {
+        const { error } = await sb.from("family_members").insert({
+          name,
+          gender: modalContext.gender,
+          parent_id: modalContext.parentId
+        });
+        if (error) { errEl.textContent = error.message; return; }
+      } else if (modalContext.mode === "spouse") {
+        const { data: created, error } = await sb
+          .from("family_members")
+          .insert({ name, gender: "other", spouse_id: modalContext.spouseOfId })
+          .select()
+          .single();
+        if (error) { errEl.textContent = error.message; return; }
+        await sb.from("family_members").update({ spouse_id: created.id }).eq("id", modalContext.spouseOfId);
+      } else if (modalContext.mode === "edit") {
+        const { error } = await sb.from("family_members").update({ name }).eq("id", modalContext.id);
+        if (error) { errEl.textContent = error.message; return; }
+      }
+
+      document.getElementById("personModal").classList.remove("open");
+      await loadMembers();
+    });
+
+    async function deleteMember(person) {
+      const hasChildren = members.some(m => m.parent_id === person.id);
+      const msg = hasChildren
+        ? `Delete "${person.name}"? Their children will be disconnected from this branch.`
+        : `Delete "${person.name}"?`;
+      if (!confirm(msg)) return;
+
+      if (person.spouse_id) {
+        await sb.from("family_members").update({ spouse_id: null }).eq("id", person.spouse_id);
+      }
+      await sb.from("family_members").delete().eq("id", person.id);
+      selectedId = null;
+      await loadMembers();
+    }
+
+    // -------------------------------------------------------------------------
+    // Header & Modal Controls
+    // -------------------------------------------------------------------------
+    authBtn.addEventListener("click", async () => {
+      if (isAdmin) {
+        await sb.auth.signOut();
+        await checkAuth();
+      } else {
+        document.getElementById("loginError").textContent = "";
+        document.getElementById("loginModal").classList.add("open");
+        setTimeout(() => document.getElementById("loginEmail").focus(), 50);
+      }
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const errEl = document.getElementById("loginError");
+      errEl.textContent = "Signing in...";
+
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) { errEl.textContent = error.message; return; }
+
+      document.getElementById("loginModal").classList.remove("open");
+      document.getElementById("loginForm").reset();
+      await checkAuth();
+    });
+
+    document.getElementById("loginCancelBtn").addEventListener("click", () => {
+      document.getElementById("loginModal").classList.remove("open");
+    });
+    document.getElementById("personCancelBtn").addEventListener("click", () => {
+      document.getElementById("personModal").classList.remove("open");
+    });
+    addRootBtn.addEventListener("click", () => {
+      openPersonModal({ mode: "root", title: "Add Root Person" });
+    });
+
+    exportBtn.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(members, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `family-tree-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      searchTerm = e.target.value.trim().toLowerCase();
+      renderTree();
+    });
+
+    // Click empty background to deselect
+    viewport.addEventListener("click", () => {
+      if (selectedId) { selectedId = null; renderTree(); }
+    });
+
+    // -------------------------------------------------------------------------
+    // Pan & Zoom
+    // -------------------------------------------------------------------------
+    function applyTransform() {
+      canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      document.getElementById("zoomResetBtn").textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    viewport.addEventListener("mousedown", (e) => {
+      if (e.target.closest(".person-card") || e.target.closest(".admin-actions")) return;
+      isPanning = true;
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+      viewport.classList.add("grabbing");
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isPanning) return;
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      applyTransform();
+    });
+
+    window.addEventListener("mouseup", () => {
+      isPanning = false;
+      viewport.classList.remove("grabbing");
+    });
+
+    viewport.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.1 : -0.1;
+      scale = Math.min(2, Math.max(0.3, +(scale + delta).toFixed(2)));
+      applyTransform();
+    }, { passive: false });
+
+    document.getElementById("zoomInBtn").addEventListener("click", () => {
+      scale = Math.min(2, +(scale + 0.15).toFixed(2));
+      applyTransform();
+    });
+    document.getElementById("zoomOutBtn").addEventListener("click", () => {
+      scale = Math.max(0.3, +(scale - 0.15).toFixed(2));
+      applyTransform();
+    });
+    document.getElementById("zoomResetBtn").addEventListener("click", () => {
+      scale = 1; panX = 40; panY = 40;
+      applyTransform();
+    });
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+    }
+
+    init();
+  </script>
+</body>
+</html>
